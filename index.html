@@ -21,6 +21,9 @@ h1{font-size:18px;line-height:1.25;margin:0;font-weight:600}
 header select,header button{min-height:44px;background:transparent;border:1px solid #7f93a3;border-radius:6px;padding:0 10px;color:var(--barink)}
 header option{color:#17232d;background:#fff}
 .lang{flex:none;max-width:150px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.tabs button{font-weight:600;line-height:1.2}
+.tabs [aria-pressed=true]{background:#fff;border-color:#fff;color:#17232d}
 .date{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;margin-top:12px}
 .date select{width:100%;font-size:18px;font-weight:600;text-align:center;text-align-last:center}
 .date button{font-size:24px;line-height:1;padding:0}
@@ -29,8 +32,8 @@ header option{color:#17232d;background:#fff}
 .filter button{min-height:56px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:6px 4px;line-height:1.2;font-size:14px}
 .filter b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
 .filter [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.filter .low b{color:var(--low)}
-@media (prefers-color-scheme:dark){.filter .low b{color:#ff8b8b}}
+.filter .low b,.filter .over b{color:var(--low)}
+@media (prefers-color-scheme:dark){.filter .low b,.filter .over b{color:#ff8b8b}}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .in{display:flex;overflow-x:auto;padding:0 8px;scrollbar-width:none}
 nav a{flex:1 0 auto;text-align:center;padding:13px 5px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
@@ -48,18 +51,21 @@ summary::-webkit-details-marker{display:none}
 .days{text-align:right;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .days small{font-size:13px;font-weight:400;color:var(--ink2)}
 .st{text-align:center;font-size:13px;line-height:1.2;font-weight:600;padding:4px 2px;border-radius:4px;border:1px solid var(--line)}
-.st.low{background:var(--low);border-color:var(--low);color:#fff}
+.st.low,.st.over{background:var(--low);border-color:var(--low);color:#fff}
 .st.none{border-color:transparent;color:var(--ink2);font-weight:400}
 .track{position:relative;height:8px;background:var(--track);border-radius:0 4px 4px 0}
 .fill{display:flex;height:100%;overflow:hidden;border-radius:0 4px 4px 0}
 .fill i{flex:none;min-width:5px;height:100%;border-right:2px solid var(--surface);background-clip:padding-box}
-.g{background-color:var(--good)}.p{background-color:var(--pend)}.w{background-color:var(--wip)}
+.g{background-color:var(--good)}.o{background-color:var(--low)}.p{background-color:var(--pend)}.w{background-color:var(--wip)}
 .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 table{width:calc(100% - 32px);margin:0 16px 14px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 th,td{padding:7px 0;border-top:1px solid var(--line);text-align:right;font-weight:400}
 th:first-child{text-align:left}thead th{border:0;color:var(--ink2);font-size:13px}
 tr.sum>*{font-weight:600}
-.locked .date,.locked #filter,.locked nav,.locked footer{display:none}
+.parts table{font-size:14px;line-height:1.25}.parts td{padding-left:8px;white-space:nowrap}.parts th{overflow-wrap:anywhere}.parts thead th{padding-left:8px;font-size:12px;vertical-align:bottom}.parts thead th:first-child{padding-left:0}
+.parts th small{font-size:12px;font-weight:400;color:var(--ink2)}
+.parts p{margin:0 16px 6px;font-size:14px;color:var(--ink2)}
+.grind .date,.locked .tabs,.locked .date,.locked #filter,.locked nav,.locked footer{display:none}
 form{padding:32px 16px;display:grid;gap:10px}
 form input,form button{min-height:48px;border-radius:6px;border:1px solid var(--ink2);padding:0 12px;font-size:18px;background:var(--surface);color:var(--ink)}
 form button{background:var(--bar);border-color:var(--bar);color:var(--barink);font-weight:600}
@@ -72,6 +78,7 @@ footer{padding:20px 16px calc(28px + env(safe-area-inset-bottom));font-size:13px
 <body>
 <header><div class="in">
  <div class="top"><h1 id="title"></h1><select class="lang" id="lang"></select></div>
+ <div class="tabs" id="tabs"></div>
  <div class="date"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div>
 </div></header>
 <div class="in filter" id="filter"></div>
@@ -82,6 +89,20 @@ footer{padding:20px 16px calc(28px + env(safe-area-inset-bottom));font-size:13px
 const LANGS={ko:'한국어',en:'English',vi:'Tiếng Việt',mn:'Монгол',uk:'Українська',hu:'Magyar'};
 // One row per text; columns follow the order of LANGS.
 const T={
+stock:['일일재고','Daily stock','Tồn kho ngày','Өдрийн үлдэгдэл','Щоденні запаси','Napi készlet'],
+grind:['연삭주기','Die grinding','Mài khuôn','Хэв ирлэх','Шліфування','Köszörülés'],
+gtitle:['금형 연삭주기','Die grinding cycle','Chu kỳ mài khuôn','Хэв ирлэх давтамж','Цикл шліфування штампів','Szerszámköszörülési ciklus'],
+over:['초과','Overdue','Quá hạn','Хэтэрсэн','Понад цикл','Lejárt'],
+soon:['임박','Due soon','Sắp đến hạn','Дөхсөн','Незабаром','Esedékes'],
+fine:['정상','OK','Bình thường','Хэвийн','Норма','Rendben'],
+part:['부위','Part','Bộ phận','Хэсэг','Частина','Rész'],
+since:['연삭 후 타수','Strokes since grinding','Số nhịp sau khi mài','Ирлэснээс хойшхи цохилт','Ударів після шліфування','Löket köszörülés óta'],
+cycle:['연삭주기','Grinding cycle','Chu kỳ mài','Ирлэх давтамж','Цикл шліфування','Köszörülési ciklus'],
+ground:['최종 연마일','Last ground','Ngày mài gần nhất','Сүүлд ирлэсэн','Останнє шліфування','Utolsó köszörülés'],
+today:['당일 타발수','Strokes that day','Số nhịp trong ngày','Тухайн өдрийн цохилт','Ударів за день','Napi löketszám'],
+month:['월 누계','Month to date','Lũy kế tháng','Сарын нийлбэр','З початку місяця','Havi összesen'],
+asof:['기준일','As of','Tính đến','Байдлаар','Станом на','Állapot'],
+gfoot:['막대는 주기가 가장 많이 찬 부위 기준입니다. 주기의 80% 이상이면 임박, 100%를 넘으면 초과입니다.','The bar shows the part closest to its grinding limit. 80% of the cycle or more is due soon; over 100% is overdue.','Thanh hiển thị bộ phận gần đến hạn mài nhất. Từ 80% chu kỳ là sắp đến hạn, trên 100% là quá hạn.','Багана нь ирлэх хугацаа хамгийн дөхсөн хэсгийг харуулна. Давтамжийн 80%-иас дээш бол дөхсөн, 100%-иас хэтэрвэл хэтэрсэн.','Смуга показує частину, найближчу до межі шліфування. Від 80% циклу — незабаром, понад 100% — понад цикл.','A sáv a köszörülési határhoz legközelebbi részt mutatja. A ciklus 80%-ától esedékes, 100% felett lejárt.'],
 title:['부품 일일재고','Daily parts inventory','Tồn kho linh kiện hằng ngày','Эд ангийн өдрийн үлдэгдэл','Щоденні запаси деталей','Napi alkatrészkészlet'],
 low:['부족','Short','Thiếu','Дутуу','Нестача','Hiány'],
 high:['과다','Excess','Dư','Илүү','Надлишок','Többlet'],
@@ -121,57 +142,87 @@ const TERMS=[
 ['구금형','구금형','old die','khuôn cũ','хуучин хэв','старий штамп','régi szerszám'],
 ['증작','증작','additional die','khuôn bổ sung','нэмэлт хэв','додатковий штамп','kiegészítő szerszám'],
 ['삭제','삭제','removed','đã bỏ','хассан','вилучено','törölve'],
+['양극','양극','Positive','Cực dương','Эерэг','Плюс','Pozitív'],
+['음극','음극','Negative','Cực âm','Сөрөг','Мінус','Negatív'],
 ['Posi','양극','Positive','Cực dương','Эерэг','Плюс','Pozitív'],
 ['Nega','음극','Negative','Cực âm','Сөрөг','Мінус','Negatív']];
+// Words found in the grinding check sheet's part names.
+const PARTS=[
+['피어싱홀','피어싱홀','pierced hole','lỗ đột','цоолсон нүх','пробитий отвір','átlyukasztott furat'],
+['주액구','주액구','filling hole','lỗ rót điện dịch','электролит хийх нүх','заливний отвір','töltőnyílás'],
+['벤트','벤트','vent','lỗ thoát khí','хий гаргах нүх','вентиляційний отвір','szellőző'],
+['래핑','래핑','lapping','mài nghiền','зүлгэлт','притирання','leppelés'],
+['폴리싱','폴리싱','polishing','đánh bóng','өнгөлгөө','полірування','polírozás'],
+['라이너','라이너','liner','tấm lót','жийрэг','вкладиш','betét'],
+['노칭','노칭','Notching','Cắt rãnh','Ховил зүсэлт','Вирубка пазів','Kicsípés'],
+['피어싱','피어싱','Piercing','Đột lỗ','Нүх цоололт','Пробивання','Lyukasztás'],
+['블랭킹','블랭킹','Blanking','Cắt phôi','Бэлдэц таслалт','Вирубка','Kivágás'],
+['쉐이빙','쉐이빙','Shaving','Cắt tinh','Нарийн зүсэлт','Зачистка','Utánvágás'],
+['트리밍','트리밍','Trimming','Cắt viền','Ирмэг тайралт','Обрізка','Szélezés'],
+['파팅','파팅','Parting','Cắt tách','Салгалт','Розділення','Leválasztás'],
+['단조','단조','Forging','Rèn','Давталт','Кування','Kovácsolás'],
+['하프','하프','Half','Half','Half','Half','Half'],
+['홀','홀','Hole','Lỗ','Нүх','Отвір','Furat'],
+['기초','기초','base','cơ sở','суурь','базове','alap'],
+['수시연마','수시연마','As needed','Khi cần','Шаардлагатай үед','За потреби','Szükség szerint'],
+['펀치','펀치','punch','chày','цоологч','пуансон','bélyeg'],
+['다이','다이','die','cối','матриц','матриця','matrica']];
 const ST={'부족':'low','과다':'high','적정':'ok'};
 const $=id=>document.getElementById(id), keys=Object.keys(LANGS);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let store={}; try{store=localStorage}catch(e){}
 const wanted=[store.lang,...(navigator.languages||[]).map(l=>l.slice(0,2))];
-let lang=wanted.find(l=>keys.includes(l))||'en', filter='all', day=null, data=null;
+let lang=wanted.find(l=>keys.includes(l))||'en', filter='all', day=null, data=null, grind=null, tab='stock', pw=store['inventory-pw'], again=()=>labels();
 const t=k=>T[k][keys.indexOf(lang)];
 const term=s=>TERMS.reduce((a,r)=>a.split(r[0]).join(r[keys.indexOf(lang)+1]),s);
+// "1차 노칭부 펀치" reads "Notching 1, punch" outside Korean.
+const part=s=>lang==='ko'?s:PARTS.reduce((a,r)=>a.split(r[0]).join(r[keys.indexOf(lang)+1]),
+  s.replace('트다이','트리밍 다이').replace('홀 피어싱','피어싱').replace(/^주액구 (\d)차 피어싱$/,'피어싱 $1 (주액구)').replace(/^기초 피어싱/,'피어싱 (기초)')
+   .replace(/^(\d)차 ([^ (]+?)부?(?=[ (]|$)/,'$2 $1').replace(/^([\d.]+) 피어싱/,'피어싱 $1').replace(/부(?=[ (]|$)/,'').replace(/(\S)\(/,'$1 (').replace(/ (펀치|다이)$/,', $1'));
 const num=(v,n=0)=>v==null?'–':new Intl.NumberFormat([lang,'en'],{minimumFractionDigits:n,maximumFractionDigits:n}).format(v);
 const days=v=>num(v,1);
 const when=d=>d+' ('+t('wd').split(' ')[new Date(d+'T00:00Z').getUTCDay()]+')';
 const SCALE=10; // bar width in days; longer stock fills the bar and the number shows the exact value
 
 function load(){
-  const s=document.createElement('script');
-  s.src='data.js?t='+Date.now();
-  s.onload=()=>window.LOCKED?unlock(store['inventory-pw']):show(window.INVENTORY);
-  s.onerror=()=>{if(!data){labels(); $('list').innerHTML='<p class="msg">'+t('fail')+'</p>'}};
+  const s=document.createElement('script'), k=tab;
+  s.src=(k==='grind'?'grind':'data')+'.js?t='+Date.now();
+  s.onload=()=>{const L=window.LOCKED; L?unlock(L,k):show(window.INVENTORY,k)};
+  s.onerror=()=>{if(k===tab&&!(k==='grind'?grind:data)) fail()};
   document.head.append(s); s.addEventListener('load',()=>s.remove()); s.addEventListener('error',()=>s.remove());
 }
-function show(d){
-  const old=data&&data.days[data.days.length-1].d; data=d; document.body.className='';
-  if(!day||day===old) day=data.days[data.days.length-1].d; loadedAt=Date.now(); render();
+function fail(){labels(); $('filter').innerHTML=$('nav').firstElementChild.innerHTML=$('foot').textContent=''; $('list').innerHTML='<p class="msg">'+t('fail')+'</p>'}
+function show(d,k){
+  if(k==='grind') grind=d;
+  else{const old=data&&data.days[data.days.length-1].d; data=d; if(!day||day===old) day=data.days[data.days.length-1].d}
+  loadedAt[k]=Date.now(); render();
 }
-function ask(err){
-  data=null; labels(); document.body.className='locked';
+function ask(L,k,err){
+  data=grind=null; tab=k; again=()=>ask(L,k,err); labels(); document.body.className='locked';
   $('list').innerHTML=`<form><label for="pw">${t('pw')}</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" required><button>${t('open')}</button><p role="alert">${err?t(err):''}</p></form>`;
-  document.querySelector('form').onsubmit=e=>{e.preventDefault(); unlock($('pw').value.trim())};
+  document.querySelector('form').onsubmit=e=>{e.preventDefault(); pw=$('pw').value.trim(); unlock(L,k)};
 }
-async function unlock(pw){
-  if(!pw) return ask();
+async function unlock(L,k){
+  if(!pw) return ask(L,k);
   try{
-    const L=window.LOCKED, C=crypto.subtle, b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), body=b(L.c);
+    const C=crypto.subtle, b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), body=b(L.c);
     const base=await C.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-    const k=await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b(L.s),iterations:L.n},base,512);
-    const mac=await C.importKey('raw',k.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
-    if(!await C.verify('HMAC',mac,b(L.m),body)) return ask('wrong');
-    const key=await C.importKey('raw',k.slice(0,32),'AES-CBC',false,['decrypt']);
+    const bits=await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b(L.s),iterations:L.n},base,512);
+    const mac=await C.importKey('raw',bits.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+    if(!await C.verify('HMAC',mac,b(L.m),body)) return ask(L,k,'wrong');
+    const key=await C.importKey('raw',bits.slice(0,32),'AES-CBC',false,['decrypt']);
     const gz=await C.decrypt({name:'AES-CBC',iv:body.slice(0,16)},key,body.slice(16));
     const d=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
     try{localStorage['inventory-pw']=pw}catch(e){}
-    show(d);
-  }catch(e){ask('fail')}
+    show(d,k);
+  }catch(e){ask(L,k,'fail')}
 }
-let loadedAt=0;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>6e5)load()});
+const loadedAt={};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(loadedAt[tab]||0)>6e5)load()});
 
 function labels(){
-  document.documentElement.lang=lang; document.title=$('title').textContent=t('title');
+  document.documentElement.lang=lang; document.body.className=tab; document.title=$('title').textContent=t(tab==='grind'?'gtitle':'title');
+  $('tabs').innerHTML=['stock','grind'].map(k=>`<button data-k="${k}" aria-pressed="${k===tab}">${t(k)}</button>`).join('');
   $('lang').innerHTML=keys.map(k=>`<option value="${k}"${k===lang?' selected':''}>${LANGS[k]}</option>`).join('');
   for(const [id,k] of [['lang','lang'],['day','date'],['prev','prev'],['next','next']]) $(id).setAttribute('aria-label',t(k));
 }
@@ -185,8 +236,28 @@ function row(r){
 <table><thead><tr><th></th><th scope="col">${t('qty')}</th><th scope="col">${t('cover')}</th></tr></thead><tbody>
 ${tr('good',num(g),days(gd))}${tr('pend',num(p),days(pd))}${tr('wip',num(w),days(wd))}${tr('total',num(tot),days(td),'sum')}${tr('target','',days(target))}</tbody></table></details>`;
 }
+const full=p=>p[1]>0&&p[2]!=null?p[2]/p[1]:-1; // share of the grinding cycle used
+const worst=d=>Math.max(...d[4].map(full));
+const due=d=>{const w=worst(d); return w<0?'none':w>1?'over':w>=.8?'soon':'fine'};
+function dieRow(d){
+  const w=worst(d), st=due(d);
+  return `<details class="parts"><summary><span class="name"><b>${esc(term(d[0]))}</b> ${esc(d[1])}</span>
+<span class="track"><span class="fill">${w>0?`<i class="${st==='over'?'o':'g'}" style="width:${Math.min(w*100,100)}%"></i>`:''}</span></span>
+<span class="days">${w<0?'–':num(Math.floor(w*100))+' <small>%</small>'}</span><span class="st ${st}">${t(st)}</span></summary>
+<p>${t('today')} ${num(d[2])}<br>${t('month')} ${num(d[3])}</p>
+<table><thead><tr><th scope="col">${t('part')}</th><th scope="col">${t('since')}</th><th scope="col">${t('cycle')}</th></tr></thead><tbody>
+${d[4].map(p=>`<tr class="${full(p)>1?'sum':''}"><th scope="row">${esc(part(p[0]))}${p[3]?`<br><small>${t('ground')} ${esc(p[3])}</small>`:''}</th><td>${num(p[2])}</td><td>${p[1]>0?num(p[1]):esc(part(p[1]))}</td></tr>`).join('')}</tbody></table></details>`;
+}
+function renderGrind(){
+  const G=grind.groups, all=G.flatMap(g=>g[1]), is=k=>d=>k==='all'||due(d)===k, f=['over','soon'].includes(filter)?filter:'all';
+  $('filter').innerHTML=['over','soon','all'].map(k=>`<button class="${k}" data-f="${k}" aria-pressed="${f===k}"><b>${all.filter(is(k)).length}</b>${t(k)}</button>`).join('');
+  const shown=G.map(g=>[g[0],g[1].filter(is(f))]).filter(g=>g[1].length);
+  $('nav').firstElementChild.innerHTML=shown.map((g,n)=>`<a href="#g${n}">${esc(g[0])}</a>`).join('');
+  $('list').innerHTML=`<div class="key">${t('asof')} ${when(grind.date)}</div>`+(shown.map((g,n)=>`<section id="g${n}"><h2>${esc(g[0])}</h2><div class="model">${g[1].map(dieRow).join('')}</div></section>`).join('')||`<p class="msg">${t('empty')}</p>`);
+  $('foot').textContent=t('gfoot');
+}
 function render(){
-  labels(); if(!data) return;
+  labels(); if(tab==='grind') return grind&&renderGrind(); if(!data) return;
   const i=data.days.findIndex(x=>x.d===day), D=data.days[i], L=data.layouts[D.l];
   $('day').innerHTML=data.days.map(x=>`<option value="${x.d}"${x.d===day?' selected':''}>${when(x.d)}${x.t?' '+x.t:''}</option>`).reverse().join('');
   $('prev').disabled=i===0; $('next').disabled=i===data.days.length-1;
@@ -206,8 +277,13 @@ function render(){
 const step=n=>{day=data.days[data.days.findIndex(x=>x.d===day)+n].d; render()};
 $('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
 $('day').onchange=e=>{day=e.target.value; render()};
-$('lang').onchange=e=>{lang=e.target.value; try{localStorage.lang=lang}catch(e){} data?render():window.LOCKED?ask():labels()};
+$('lang').onchange=e=>{lang=e.target.value; try{localStorage.lang=lang}catch(e){} document.body.className==='locked'?again():render()};
 $('filter').onclick=e=>{const b=e.target.closest('button'); if(b){filter=b.dataset.f; render()}};
+$('tabs').onclick=e=>{
+  const b=e.target.closest('button'); if(!b||b.dataset.k===tab) return;
+  tab=b.dataset.k; filter='all'; scrollTo(0,0);
+  if(tab==='grind'?grind:data) render(); else{$('filter').innerHTML=$('nav').firstElementChild.innerHTML=$('list').innerHTML=$('foot').textContent=''; labels(); load()}
+};
 labels(); load();
 </script>
 </body>
