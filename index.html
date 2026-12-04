@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>부품 일일재고</title>
+<style>
+:root{color-scheme:light;--bg:#e9edf0;--surface:#fff;--ink:#17232d;--ink2:#52616d;--line:#d3dade;--bar:#22384a;--barink:#fff;
+ --good:#257de0;--pend:#f47230;--wip:#00b894;--low:#c22f30;--track:#e9edf0}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10171d;--surface:#19222a;--ink:#eef2f4;--ink2:#a5b1ba;--line:#33404a;--bar:#22384a;
+ --good:#338ced;--pend:#e76624;--wip:#00a888;--low:#d13c3d;--track:#2a353e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+main,.in{max-width:640px;margin:0 auto}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+header{background:var(--bar);color:var(--barink);padding:calc(12px + env(safe-area-inset-top)) 16px 14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:18px;line-height:1.25;margin:0;font-weight:600}
+header select,header button{min-height:44px;background:transparent;border:1px solid #7f93a3;border-radius:6px;padding:0 10px;color:var(--barink)}
+header option{color:#17232d;background:#fff}
+.lang{flex:none;max-width:150px}
+.date{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;margin-top:12px}
+.date select{width:100%;font-size:18px;font-weight:600;text-align:center;text-align-last:center}
+.date button{font-size:24px;line-height:1;padding:0}
+.date button:disabled{opacity:.35}
+.filter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 16px 8px}
+.filter button{min-height:56px;border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:6px 4px;line-height:1.2;font-size:14px}
+.filter b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.filter [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.filter .low b{color:var(--low)}
+@media (prefers-color-scheme:dark){.filter .low b{color:#ff8b8b}}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;overflow-x:auto;padding:0 8px;scrollbar-width:none}
+nav a{flex:1 0 auto;text-align:center;padding:13px 5px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;white-space:nowrap}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 16px 0;font-size:13px;color:var(--ink2)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.key .t{width:2px;height:14px;border-radius:0;background:var(--ink);vertical-align:-2px}
+section{scroll-margin-top:46px;padding-top:18px}
+h2{font-size:20px;margin:0 16px 8px;line-height:1.2}
+.model{background:var(--surface);border-block:1px solid var(--line);margin-bottom:8px}
+details+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:9px 16px 12px;display:grid;grid-template-columns:1fr 78px 84px;gap:5px 8px;align-items:center}
+summary::-webkit-details-marker{display:none}
+.name{grid-column:1/-1;overflow-wrap:anywhere;font-size:15px}
+.sub .name{font-weight:600}
+.days{text-align:right;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.days small{font-size:13px;font-weight:400;color:var(--ink2)}
+.st{text-align:center;font-size:13px;line-height:1.2;font-weight:600;padding:4px 2px;border-radius:4px;border:1px solid var(--line)}
+.st.low{background:var(--low);border-color:var(--low);color:#fff}
+.st.none{border-color:transparent;color:var(--ink2);font-weight:400}
+.track{position:relative;height:8px;background:var(--track);border-radius:0 4px 4px 0}
+.fill{display:flex;height:100%;overflow:hidden;border-radius:0 4px 4px 0}
+.fill i{flex:none;min-width:5px;height:100%;border-right:2px solid var(--surface);background-clip:padding-box}
+.g{background-color:var(--good)}.p{background-color:var(--pend)}.w{background-color:var(--wip)}
+.mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+table{width:calc(100% - 32px);margin:0 16px 14px;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 0;border-top:1px solid var(--line);text-align:right;font-weight:400}
+th:first-child{text-align:left}thead th{border:0;color:var(--ink2);font-size:13px}
+tr.sum>*{font-weight:600}
+.locked .date,.locked #filter,.locked nav,.locked footer{display:none}
+form{padding:32px 16px;display:grid;gap:10px}
+form input,form button{min-height:48px;border-radius:6px;border:1px solid var(--ink2);padding:0 12px;font-size:18px;background:var(--surface);color:var(--ink)}
+form button{background:var(--bar);border-color:var(--bar);color:var(--barink);font-weight:600}
+form p{margin:0;color:var(--low);font-weight:600}
+@media (prefers-color-scheme:dark){form p{color:#ff8b8b}form button{border-color:#7f93a3}}
+.msg{padding:32px 16px;text-align:center;color:var(--ink2)}
+footer{padding:20px 16px calc(28px + env(safe-area-inset-bottom));font-size:13px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <div class="top"><h1 id="title"></h1><select class="lang" id="lang"></select></div>
+ <div class="date"><button id="prev">‹</button><select id="day"></select><button id="next">›</button></div>
+</div></header>
+<div class="in filter" id="filter"></div>
+<nav id="nav"><div class="in"></div></nav>
+<main id="list"></main>
+<footer class="in" id="foot"></footer>
+<script>
+const LANGS={ko:'한국어',en:'English',vi:'Tiếng Việt',mn:'Монгол',uk:'Українська',hu:'Magyar'};
+// One row per text; columns follow the order of LANGS.
+const T={
+title:['부품 일일재고','Daily parts inventory','Tồn kho linh kiện hằng ngày','Эд ангийн өдрийн үлдэгдэл','Щоденні запаси деталей','Napi alkatrészkészlet'],
+low:['부족','Short','Thiếu','Дутуу','Нестача','Hiány'],
+high:['과다','Excess','Dư','Илүү','Надлишок','Többlet'],
+ok:['적정','On target','Đạt','Хэвийн','Норма','Megfelelő'],
+none:['판정 없음','Not rated','Không xét','Үнэлээгүй','Без оцінки','Nem értékelt'],
+all:['전체','All','Tất cả','Бүгд','Усі','Összes'],
+good:['양품','QC passed','Đạt QC','QC тэнцсэн','Пройшли QC','QC rendben'],
+pend:['펜딩','Pending','Chờ xử lý','Хүлээгдэж буй','Очікують рішення','Függőben'],
+wip:['재공','In process','Đang gia công','Үйлдвэрлэлд','У виробництві','Gyártás alatt'],
+total:['총재고','Total stock','Tổng tồn kho','Нийт үлдэгдэл','Загальний запас','Teljes készlet'],
+target:['적정재고 기준','Target stock','Mức tồn chuẩn','Зорилтот үлдэгдэл','Цільовий запас','Célkészlet'],
+qty:['수량 (개)','Quantity (pcs)','Số lượng (cái)','Тоо (ширхэг)','Кількість (шт.)','Mennyiség (db)'],
+cover:['재고일수','Days of stock','Số ngày tồn','Хүрэлцэх хоног','Запас у днях','Készletnapok'],
+d:['일','days','ngày','хоног','дн.','nap'],
+empty:['해당하는 부품이 없습니다.','No parts in this group.','Không có linh kiện nào.','Ийм эд анги алга.','Таких деталей немає.','Nincs ilyen alkatrész.'],
+fail:['데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 열어 주세요.','Could not load the data. Check your connection and reopen this page.','Không tải được dữ liệu. Hãy kiểm tra kết nối mạng và mở lại trang.','Өгөгдлийг ачаалж чадсангүй. Интернэт холболтоо шалгаад дахин нээнэ үү.','Не вдалося завантажити дані. Перевірте інтернет і відкрийте сторінку знову.','Az adatok nem tölthetők be. Ellenőrizze a kapcsolatot, és nyissa meg újra az oldalt.'],
+wd:['일 월 화 수 목 금 토','Sun Mon Tue Wed Thu Fri Sat','CN T2 T3 T4 T5 T6 T7','Ня Да Мя Лх Пү Ба Бя','Нд Пн Вт Ср Чт Пт Сб','V H K Sze Cs P Szo'],
+pw:['비밀번호','Password','Mật khẩu','Нууц үг','Пароль','Jelszó'],
+open:['열기','Open','Mở','Нээх','Відкрити','Megnyitás'],
+wrong:['비밀번호가 맞지 않습니다.','That password is not correct.','Mật khẩu không đúng.','Нууц үг буруу байна.','Неправильний пароль.','Hibás jelszó.'],
+lang:['언어','Language','Ngôn ngữ','Хэл','Мова','Nyelv'],
+date:['날짜','Date','Ngày','Огноо','Дата','Dátum'],
+prev:['이전 날짜','Previous date','Ngày trước','Өмнөх огноо','Попередня дата','Előző dátum'],
+next:['다음 날짜','Next date','Ngày sau','Дараагийн огноо','Наступна дата','Következő dátum'],
+foot:['판정은 양품·펜딩·재공을 합한 총재고일수를 적정재고 기준과 비교한 엑셀 결과입니다.','The rating comes from the Excel file. It compares total days of stock (QC passed, pending and in process) with the target.','Đánh giá lấy từ tệp Excel: so sánh tổng số ngày tồn (đạt QC, chờ xử lý, đang gia công) với mức chuẩn.','Үнэлгээг Excel файлаас авсан. Нийт үлдэгдлийн хоногийг (QC тэнцсэн, хүлээгдэж буй, үйлдвэрлэлд) зорилтот хэмжээтэй харьцуулна.','Оцінку взято з файлу Excel: загальний запас у днях (пройшли QC, очікують рішення, у виробництві) порівняно з цільовим.','A minősítés az Excel-fájlból származik: a teljes készletnapokat (QC rendben, függőben, gyártás alatt) hasonlítja a célhoz.']
+};
+// Words found in the Excel "Degree" and "Model" columns. Unknown words are shown as written.
+const TERMS=[
+['Sub-Total','소계','Subtotal','Cộng','Дэд дүн','Разом','Részösszeg'],
+['후공정대기','후공정대기','Awaiting next process','Chờ công đoạn sau','Дараагийн дамжлага хүлээж буй','Очікує наступної операції','Következő műveletre vár'],
+['사출Paletta','사출 팔레트','Molding pallet','Pallet ép nhựa','Цутгалтын палет','Палета лиття','Fröccsöntési paletta'],
+['정렬Paletta','정렬 팔레트','Alignment pallet','Pallet sắp xếp','Эгнүүлэлтийн палет','Палета вирівнювання','Rendezési paletta'],
+['사출전','사출 전','Before molding','Trước ép nhựa','Цутгахаас өмнө','До лиття','Fröccsöntés előtt'],
+['사출후','사출 후','After molding','Sau ép nhựa','Цутгасны дараа','Після лиття','Fröccsöntés után'],
+['정렬전','정렬 전','Before alignment','Trước sắp xếp','Эгнүүлэхээс өмнө','До вирівнювання','Rendezés előtt'],
+['정렬후','정렬 후','After alignment','Sau sắp xếp','Эгнүүлсний дараа','Після вирівнювання','Rendezés után'],
+['구금형','구금형','old die','khuôn cũ','хуучин хэв','старий штамп','régi szerszám'],
+['증작','증작','additional die','khuôn bổ sung','нэмэлт хэв','додатковий штамп','kiegészítő szerszám'],
+['삭제','삭제','removed','đã bỏ','хассан','вилучено','törölve'],
+['Posi','양극','Positive','Cực dương','Эерэг','Плюс','Pozitív'],
+['Nega','음극','Negative','Cực âm','Сөрөг','Мінус','Negatív']];
+const ST={'부족':'low','과다':'high','적정':'ok'};
+const $=id=>document.getElementById(id), keys=Object.keys(LANGS);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let store={}; try{store=localStorage}catch(e){}
+const wanted=[store.lang,...(navigator.languages||[]).map(l=>l.slice(0,2))];
+let lang=wanted.find(l=>keys.includes(l))||'en', filter='all', day=null, data=null;
+const t=k=>T[k][keys.indexOf(lang)];
+const term=s=>TERMS.reduce((a,r)=>a.split(r[0]).join(r[keys.indexOf(lang)+1]),s);
+const num=(v,n=0)=>v==null?'–':new Intl.NumberFormat([lang,'en'],{minimumFractionDigits:n,maximumFractionDigits:n}).format(v);
+const days=v=>num(v,1);
+const when=d=>d+' ('+t('wd').split(' ')[new Date(d+'T00:00Z').getUTCDay()]+')';
+const SCALE=10; // bar width in days; longer stock fills the bar and the number shows the exact value
+
+function load(){
+  const s=document.createElement('script');
+  s.src='data.js?t='+Date.now();
+  s.onload=()=>window.LOCKED?unlock(store['inventory-pw']):show(window.INVENTORY);
+  s.onerror=()=>{if(!data){labels(); $('list').innerHTML='<p class="msg">'+t('fail')+'</p>'}};
+  document.head.append(s); s.addEventListener('load',()=>s.remove()); s.addEventListener('error',()=>s.remove());
+}
+function show(d){
+  const old=data&&data.days[data.days.length-1].d; data=d; document.body.className='';
+  if(!day||day===old) day=data.days[data.days.length-1].d; loadedAt=Date.now(); render();
+}
+function ask(err){
+  data=null; labels(); document.body.className='locked';
+  $('list').innerHTML=`<form><label for="pw">${t('pw')}</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" required><button>${t('open')}</button><p role="alert">${err?t(err):''}</p></form>`;
+  document.querySelector('form').onsubmit=e=>{e.preventDefault(); unlock($('pw').value.trim())};
+}
+async function unlock(pw){
+  if(!pw) return ask();
+  try{
+    const L=window.LOCKED, C=crypto.subtle, b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), body=b(L.c);
+    const base=await C.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    const k=await C.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b(L.s),iterations:L.n},base,512);
+    const mac=await C.importKey('raw',k.slice(32),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+    if(!await C.verify('HMAC',mac,b(L.m),body)) return ask('wrong');
+    const key=await C.importKey('raw',k.slice(0,32),'AES-CBC',false,['decrypt']);
+    const gz=await C.decrypt({name:'AES-CBC',iv:body.slice(0,16)},key,body.slice(16));
+    const d=await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    try{localStorage['inventory-pw']=pw}catch(e){}
+    show(d);
+  }catch(e){ask('fail')}
+}
+let loadedAt=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-loadedAt>6e5)load()});
+
+function labels(){
+  document.documentElement.lang=lang; document.title=$('title').textContent=t('title');
+  $('lang').innerHTML=keys.map(k=>`<option value="${k}"${k===lang?' selected':''}>${LANGS[k]}</option>`).join('');
+  for(const [id,k] of [['lang','lang'],['day','date'],['prev','prev'],['next','next']]) $(id).setAttribute('aria-label',t(k));
+}
+function row(r){
+  const [g,p,w,tot,gd,pd,wd,td,target]=r.v, st=ST[r.v[9]]||'none';
+  const seg=(c,v)=>v>0?`<i class="${c}" style="width:${v/SCALE*100}%"></i>`:'';
+  const tr=(k,q,d,c='')=>`<tr class="${c}"><th scope="row">${t(k)}</th><td>${q}</td><td>${d}</td></tr>`;
+  return `<details class="${r.sub?'sub':''}"><summary><span class="name"><b>${esc(term(r.model))}</b> ${esc(term(r.name))}</span>
+<span class="track"><span class="fill">${seg('g',gd)}${seg('p',pd)}${seg('w',wd)}</span><span class="mark" style="left:${Math.min(target/SCALE*100,100)}%"></span></span>
+<span class="days">${days(td)} <small>${t('d')}</small></span><span class="st ${st}">${t(st)}</span></summary>
+<table><thead><tr><th></th><th scope="col">${t('qty')}</th><th scope="col">${t('cover')}</th></tr></thead><tbody>
+${tr('good',num(g),days(gd))}${tr('pend',num(p),days(pd))}${tr('wip',num(w),days(wd))}${tr('total',num(tot),days(td),'sum')}${tr('target','',days(target))}</tbody></table></details>`;
+}
+function render(){
+  labels(); if(!data) return;
+  const i=data.days.findIndex(x=>x.d===day), D=data.days[i], L=data.layouts[D.l];
+  $('day').innerHTML=data.days.map(x=>`<option value="${x.d}"${x.d===day?' selected':''}>${when(x.d)}${x.t?' '+x.t:''}</option>`).reverse().join('');
+  $('prev').disabled=i===0; $('next').disabled=i===data.days.length-1;
+  const rows=D.r.map((v,n)=>({v,group:L[n][0],model:L[n][1],name:L[n][2],sub:L[n][2]==='Sub-Total'}));
+  const items=rows.filter(r=>!r.sub), is=k=>r=>ST[r.v[9]]===k;
+  $('filter').innerHTML=[['low',items.filter(is('low')).length],['high',items.filter(is('high')).length],['all',items.length]]
+    .map(([k,n])=>`<button class="${k}" data-f="${k}" aria-pressed="${filter===k}"><b>${n}</b>${t(k)}</button>`).join('');
+  const shown=filter==='all'?rows:items.filter(is(filter)), groups=[...new Set(shown.map(r=>r.group))];
+  $('nav').firstElementChild.innerHTML=groups.map((g,n)=>`<a href="#g${n}">${esc(g)}</a>`).join('');
+  const key=`<div class="key"><span><i class="g"></i>${t('good')}</span><span><i class="p"></i>${t('pend')}</span><span><i class="w"></i>${t('wip')}</span><span><i class="t"></i>${t('target')}</span></div>`;
+  $('list').innerHTML=!shown.length?`<p class="msg">${t('empty')}</p>`:key+groups.map((g,n)=>{
+    const R=shown.filter(r=>r.group===g), models=[...new Set(R.map(r=>r.model))];
+    return `<section id="g${n}"><h2>${esc(g)}</h2>`+models.map(m=>`<div class="model">${R.filter(r=>r.model===m).map(row).join('')}</div>`).join('')+'</section>';
+  }).join('');
+  $('foot').textContent=t('foot');
+}
+const step=n=>{day=data.days[data.days.findIndex(x=>x.d===day)+n].d; render()};
+$('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
+$('day').onchange=e=>{day=e.target.value; render()};
+$('lang').onchange=e=>{lang=e.target.value; try{localStorage.lang=lang}catch(e){} data?render():window.LOCKED?ask():labels()};
+$('filter').onclick=e=>{const b=e.target.closest('button'); if(b){filter=b.dataset.f; render()}};
+labels(); load();
+</script>
+</body>
+</html>
